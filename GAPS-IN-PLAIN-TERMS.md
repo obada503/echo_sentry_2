@@ -2,11 +2,11 @@
 
 What was missing, what is fixed, and what is still open, checked against `comprehensive-plan.md`, the LED indicator's OpenSpec tasks, and the code.
 
-**The goal:** the ESP32 listens, turns sound into a number (an **anomaly score**) every 10 seconds, and sends only that number to the Raspberry Pi. The Pi stores the numbers and raises alerts. **Audio is never saved or sent anywhere.**
+**The goal:** the ESP32 listens, turns sound into a number (an **anomaly score**) every 10 seconds, and sends only that number to the Raspberry Pi. The Pi stores the numbers and raises alerts. **No recordings of our machines are sent to or stored on the Pi.** Temporary test sound files (public or generated) are allowed.
 
 Legend: ✅ fixed · 🟡 fixed in code, needs hardware to confirm · ⬜ setup step, done on the Pi by following PI-README · ❌ open
 
-## A. Audio leaving the ESP32 (the "no audio" rule)
+## A. Audio reaching the Pi (the "no recordings of our machines on the Pi" rule)
 
 | # | Problem | Status |
 |---|---|---|
@@ -66,29 +66,23 @@ Legend: ✅ fixed · 🟡 fixed in code, needs hardware to confirm · ⬜ setup 
 
 | # | Gap | Why it matters |
 |---|---|---|
-| F4 | **Model is a placeholder** trained on fake sound; the model name reported is `unassigned` | Detection isn't proven for your machines. Train on public data (DCASE/MIMII) or approve a data policy |
-| F5 | ✅ **Decided by the team: audio is not stored.** This drops the plan's milestones M1 (stream WAV to a PC) and M4 (14-day recording campaign), and the "evidence flywheel" (clip per alert, labelled later) | Accepted trade-off: alerts can't be checked by listening, and the model is trained on public data (F4) rather than on your machines |
+| F4 | **Model is a placeholder** trained on fake sound; the model name reported is `unassigned` | Detection isn't proven for your machines. See F12 |
+| F5 | ✅ **Decided by the team: no recordings of our machines on the Pi;** temporary test files are fine. Drops the plan's clip server on the Pi (`evidence.py`) and the "evidence flywheel" (a clip per alert, labelled later) | Alerts can't be checked by listening to a clip. Option for later: see below |
 | F6 | **Golden-vector test** (plan §8, milestone M2): proving the ESP32 and the PC compute the same features | The audio ear compiles the same source code, which lowers the risk. A check on the device itself still hasn't been done |
 | F7 | Teams alert cards have no **Confirm / False alarm** buttons (no endpoint for them) | Operator feedback must go through `tools/label.py` instead |
 | F8 | The ESP32 doesn't send **health** messages (memory, Wi-Fi strength, uptime) | Less visibility into a struggling node; the hub accepts them if they're ever added |
 | F9 | The `bands` field (coarse spectrum) is always zeros | Diagnostic only; nothing uses it |
 | F10 | The weekly digest for slow-degradation alerts isn't scheduled | Those alerts are only logged to the console |
 | F11 | The broker accepts any device on the node Wi-Fi (no password) | Acceptable only while the node network is isolated (the Pi hotspot) |
-| F12 | **What do we train the model on, now that audio isn't stored?** Needs a team decision | See below |
+| F12 | **Training not started.** The plan trains one model per machine on ~14 days of its own normal sound (§3.1–3.2, §4.3), streamed over the Pi's Wi-Fi to a recording program, and trains with TensorFlow on the development computer, never on the Pi. The code (`capture_server.py` → `clean.py` → `train.py`) is built for that. The Wi-Fi recording isn't implemented in the firmware yet (USB only) | **To confirm with the team after Pi testing** (doesn't block it): for the one-time ~14-day recording, the ESP32s send audio over the Pi's Wi-Fi straight to the development computer, nothing is stored on the Pi, and the recordings are deleted after training. Until then the placeholder model stays |
 
-### F12: training data without stored audio
+### Option for later: audio clips on the Pi
 
-**What the plan and code assume.** The model learns only what *normal* sounds like (no fault examples are needed to train). The plan trains one model per machine on its own 14-day recording (§3.2, §4.3). The code follows the plan. `training/.../train.py` reads only a manifest (a CSV list of WAV files) built by `clean.py`, and `clean.py` only accepts site recordings from `tools/capture_server.py` (WAV plus a sidecar file per minute). Public datasets (MIMII/DCASE) appear only in `evaluate.py`, to check that the software reproduces published accuracy (plan §4.5, Tier A), not as training data. With no stored audio, that path is closed: **training needs recorded sound, so "train on live sounds" isn't possible as built.**
+The original plan (§3.4) stored a short clip on the Pi around each unusual score, so alerts could be checked by ear and labelled, building a record of real faults over time. It's off under the current rule. To bring it back:
 
-**Options for the team:**
-
-| Option | Rule change? | Learns our machines? | Code needed |
-|---|---|---|---|
-| 1. Train on public recordings (MIMII/DCASE: real lab machines, not synthetic) | No | No. The Pi's per-machine baseline still adapts to each machine's scores | Small: a script that writes a manifest for a downloaded dataset (the manifest is just a CSV) |
-| 2. One-time recording for training only, kept off the Pi on an encrypted drive, deleted after training | Yes, a written exception | Yes | None: the capture tools exist |
-| 3. Store the ESP32's sound features (64-band log-mel), never audio; train on those | Team must agree features aren't "audio" (they can't be played back, but aren't zero-information) | Yes | Moderate: firmware sends features, a hub or PC tool saves them, `dataset.py` reads features instead of WAVs |
-
-Suggested: start with option 1 now (no hardware, no rule change), and decide on option 3 before the pilot. Until then the placeholder model stays (F4).
+- Firmware: put `evidence_capture_and_upload()` back in `app_main.c`, and `evidence.c` back in `main/CMakeLists.txt`.
+- Hub: start `evidence.py`'s server again in `__main__.py` (port 8765), and remove the test that checks the port stays closed.
+- Both pieces are still in the repo, unchanged.
 
 ## Not changing
 

@@ -13,17 +13,17 @@ Echo Sentry: ESP32 "ears" listen to machines and send an anomaly score every 10 
 
 ## Data rule (team decision)
 
-**Audio is never stored or sent anywhere.** The ESP32 processes sound in its working memory and sends only scores and device metadata. Nothing is written to flash, a file, a database, or the network.
+**No recordings of our machines on the Pi.** The ESP32 hears sound, keeps it only in its working memory, and sends the Pi scores only.
 
-- The original audio-clip upload (ESP32) and clip storage (Pi, port 8765) are removed.
-- Never enable the firmware's capture mode or run `tools/capture_serial.py` / `tools/capture_server.py`: they record audio.
-- Test audio for the simulated ear is generated or public (never recorded on site). It is kept outside the repo and deleted before production ([SWITCHOVER.md](SWITCHOVER.md)).
+- Removed: the ESP32's audio-clip upload and the Pi's clip server (`evidence.py`, port 8765).
+- Allowed: temporary test sound files on the Pi (public lab recordings or computer-generated sound), used by the simulated ESP32 in place of a microphone. They're kept outside the repo and deleted before production ([SWITCHOVER.md](SWITCHOVER.md)).
+- Don't use capture mode (it records our machines) until the team decides where training recordings are stored ([GAPS-IN-PLAIN-TERMS.md](GAPS-IN-PLAIN-TERMS.md), F12).
 
-What this gives up: alerts can't be checked by listening, and the model can't learn from recordings of your own machines.
+What this gives up: an alert comes without a clip to listen to.
 
 ## Model limitation
 
-The ESP32's model is a placeholder trained on synthetic sound. Detection is not validated for your machines. Without site audio, the path is to train it on public machine recordings (DCASE/MIMII), and to rely on the Pi's per-machine baseline, which is learned from scores alone.
+The ESP32's model is a placeholder trained on synthetic sound, so detection isn't validated for your machines. The real model needs the plan's 14-day recording of normal operation (comprehensive-plan.md §3–4), once the ESP32s are installed and the team has decided where those recordings are stored (not the Pi).
 
 ## Steps
 

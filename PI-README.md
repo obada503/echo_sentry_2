@@ -22,7 +22,7 @@ The changes are committed locally but not on GitHub yet; a clone would miss them
 ```powershell
 cd D:\MyStuff\innovation\echo-sentry
 git status
-git push -u origin mylocalbranch:pi-testing
+git push -u origin pi-testing
 ```
 
 `git status` should report a clean tree. The push creates a new `pi-testing` branch, so no existing branch is overwritten.
