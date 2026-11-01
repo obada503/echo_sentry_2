@@ -1,0 +1,2 @@
+# Shell scripts run on the Pi / under ESP-IDF's bash: CRLF breaks them.
+*.sh text eol=lf

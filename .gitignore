@@ -23,9 +23,17 @@ firmware/main/gen/
 training/src/echo_sentry_train/frontend_config.py
 tools/.gen_frontend_tables_bin
 
-# Native frontend library for training (tools/build_native_frontend.sh)
+# Native frontend library for training and tools/audio_ear.py (tools/build_native_frontend.sh)
 training/src/echo_sentry_train/*.dylib
 training/src/echo_sentry_train/*.so
+training/src/echo_sentry_train/*.dll
+tools/.gen_frontend_tables_bin.exe
+# esp-tflite-micro checkout made by tools/setup_audio_ear.sh
+tools/.esp-tflite-micro/
+
+# Test audio never belongs in the repo (tools/make_test_wavs.py / fetch_dcase.py write
+# to ~/echo-sentry-testdata by default)
+*.wav
 
 # Trained artifacts
 training/models/*.h5
