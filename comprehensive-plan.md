@@ -1,5 +1,12 @@
 # Echo Sentry — Comprehensive Implementation Plan
 
+> **Superseded in part: audio is never stored.** The team decided that no audio is stored or
+> sent anywhere; nodes send scores only. This replaces the "Raw PCM is acceptable" decision below,
+> and with it the evidence clips (§3.4, §6), the capture firmware and recording campaign (§3.1,
+> §3.2, milestones M1 and M4), and the evidence step of the end-to-end check (§8). The model is
+> trained on public data instead. The rest of the plan stands. Current status:
+> [START-HERE.md](START-HERE.md).
+
 ## Context
 
 The development environment is finished and verified (ESP-IDF v5.5.5 on Python 3.12, TensorFlow

@@ -67,7 +67,7 @@ Legend: ✅ fixed · 🟡 fixed in code, needs hardware to confirm · ⬜ setup 
 | # | Gap | Why it matters |
 |---|---|---|
 | F4 | **Model is a placeholder** trained on fake sound; the model name reported is `unassigned` | Detection isn't proven for your machines. Train on public data (DCASE/MIMII) or approve a data policy |
-| F5 | **Plan conflicts with the no-audio rule:** milestones M1 (stream WAV to a PC) and M4 (14-day recording campaign), and the "evidence flywheel" (clip per alert, labelled later), all rely on recording audio | Needs a decision. Without site audio, the model can't be trained on your machines, and alerts can't come with a clip to review |
+| F5 | ✅ **Decided by the team: audio is not stored.** This drops the plan's milestones M1 (stream WAV to a PC) and M4 (14-day recording campaign), and the "evidence flywheel" (clip per alert, labelled later) | Accepted trade-off: alerts can't be checked by listening, and the model is trained on public data (F4) rather than on your machines |
 | F6 | **Golden-vector test** (plan §8, milestone M2): proving the ESP32 and the PC compute the same features | The audio ear compiles the same source code, which lowers the risk. A check on the device itself still hasn't been done |
 | F7 | Teams alert cards have no **Confirm / False alarm** buttons (no endpoint for them) | Operator feedback must go through `tools/label.py` instead |
 | F8 | The ESP32 doesn't send **health** messages (memory, Wi-Fi strength, uptime) | Less visibility into a struggling node; the hub accepts them if they're ever added |

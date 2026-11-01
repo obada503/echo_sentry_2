@@ -1,6 +1,6 @@
 # Echo Sentry on the Raspberry Pi: Commands
 
-The master guide: commands only, in order, from clone to a real ESP32. Moving to production: [SWITCHOVER.md](SWITCHOVER.md). Background and go-live criteria: [LOCAL-TESTING-AND-ROLLOUT-PLAN.md](LOCAL-TESTING-AND-ROLLOUT-PLAN.md). Open issues: [GAPS-IN-PLAIN-TERMS.md](GAPS-IN-PLAIN-TERMS.md).
+The master guide: commands only, in order, from clone to a real ESP32. Moving to production: [SWITCHOVER.md](SWITCHOVER.md). Data rule, go-live criteria and the other documents: [START-HERE.md](START-HERE.md).
 
 Needs **64-bit** Raspberry Pi OS **Trixie** (Python 3.13). Check with `uname -m` (expect `aarch64`) and `python3 --version`.
 
