@@ -29,6 +29,12 @@ def test_score_payload_rejects_missing_required_field():
         ScorePayload.model_validate({"node": "es-01", "t": 1, "seq": 1})
 
 
+def test_status_payload_accepts_firmware_short_form():
+    # firmware/main/net.c's online message and MQTT last-will carry only "status"
+    for status in ("online", "offline"):
+        assert StatusPayload.model_validate({"status": status}).status == status
+
+
 def test_status_payload_rejects_invalid_status_literal():
     with pytest.raises(ValidationError):
         StatusPayload.model_validate({"node": "es-01", "t": 1, "status": "sleeping"})

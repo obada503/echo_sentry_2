@@ -174,3 +174,17 @@ def test_cusum_flags_slow_drift_below_hysteresis_threshold(store):
         ts += cfg.score_interval_s
 
     assert degraded
+
+
+def test_has_baseline_only_after_enough_history(store):
+    from echo_sentry_hub.config import DetectorConfig
+    from echo_sentry_hub.detector import MIN_BASELINE_SAMPLES, Detector
+
+    detector = Detector(store, DetectorConfig(), ["es-01"])
+    assert not detector.has_baseline("es-01")
+    for i in range(MIN_BASELINE_SAMPLES):
+        store.insert_score(node="es-01", ts=1000 + i, seq=i, err_mean=1.0 + (i % 3) * 0.01,
+                           err_p95=1.0, err_max=1.0, rms_dbfs=-40.0, model="m", cfg="c",
+                           fw="f", raw="{}")
+    assert detector.recalibrate_baseline("es-01", 2000)
+    assert detector.has_baseline("es-01")

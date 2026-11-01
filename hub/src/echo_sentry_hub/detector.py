@@ -79,6 +79,10 @@ class Detector:
         self.store.save_detector_state(state)
         return True
 
+    def has_baseline(self, node: str) -> bool:
+        state = self.store.get_detector_state(node)
+        return state is not None and state.baseline_median is not None
+
     # ---- Stages 2-6: per-score processing ----------------------------------
 
     def process_score(self, *, node: str, err_mean: float, ts: int) -> DetectorResult:

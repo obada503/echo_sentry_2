@@ -237,6 +237,35 @@ class Store:
             ).fetchall()
         return [row["err_mean"] for row in rows]
 
+    def nodes_with_real_scores(self, simulated_fw_suffix: str) -> set[str]:
+        """Nodes that have ever sent a score from real firmware (not a simulated ear)."""
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT DISTINCT node FROM score WHERE fw IS NULL OR fw NOT LIKE ?",
+                (f"%{simulated_fw_suffix}",),
+            ).fetchall()
+        return {row["node"] for row in rows}
+
+    def retire_simulated_history(self, node: str, simulated_fw_suffix: str) -> int:
+        """Called once, when a node's first real score arrives after simulated ones.
+
+        Quarantines the simulated scores (kept for audit, excluded from baselines and
+        common-mode), and drops the node's detector state and alerts — all of which were
+        derived from simulated data only, since this runs before any real score is
+        processed. Without this, the real ear would be judged against the fake ear's
+        baseline (and its alert cooldown). Returns the number of scores quarantined.
+        """
+        with self._lock:
+            cur = self.conn.execute(
+                """UPDATE score SET quarantined = 1, quarantine_reason = 'simulated'
+                   WHERE node = ? AND fw LIKE ? AND quarantined = 0""",
+                (node, f"%{simulated_fw_suffix}"),
+            )
+            self.conn.execute("DELETE FROM detector_state WHERE node = ?", (node,))
+            self.conn.execute("DELETE FROM alert WHERE node = ?", (node,))
+            self.conn.commit()
+            return cur.rowcount
+
     def scores_since(self, *, node: str, since_ts: int) -> list[sqlite3.Row]:
         with self._lock:
             return self.conn.execute(

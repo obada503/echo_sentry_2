@@ -15,6 +15,11 @@ NodeStatus = Literal["online", "offline"]
 EvidenceTrigger = Literal["fast_path_threshold", "manual", "cmd_capture"]
 CmdName = Literal["set_threshold", "capture", "ota", "reboot"]
 
+# Simulated ears (tools/fake_node.py, tools/audio_ear.py) report fw="<version>-sim". The
+# hub uses it to hand a node over cleanly when a real ESP32 starts reporting under the
+# same id — see Hub._handle_score.
+SIMULATED_FW_SUFFIX = "-sim"
+
 
 class ScorePayload(BaseModel):
     """echo-sentry/v1/<node>/score — published every detector.score_interval_s."""
@@ -32,6 +37,10 @@ class ScorePayload(BaseModel):
     model: str  # e.g. "ae-2026w37-a1b2c3" — training run identifier
     cfg: str  # frontend.yaml config hash; must match the hub's or the score is quarantined
     fw: str  # firmware version
+
+    @property
+    def simulated(self) -> bool:
+        return self.fw.endswith(SIMULATED_FW_SUFFIX)
 
     @field_validator("err_mean", "err_p95", "err_max")
     @classmethod
@@ -56,11 +65,15 @@ class HealthPayload(BaseModel):
 
 
 class StatusPayload(BaseModel):
-    """echo-sentry/v1/<node>/status — retained; also the MQTT last-will payload."""
+    """echo-sentry/v1/<node>/status — retained; also the MQTT last-will payload.
+
+    Firmware sends just {"status": ...}: a last-will message is fixed at connect time so
+    it can't carry a timestamp, and the topic already names the node.
+    """
 
     v: int = 1
-    node: str
-    t: int
+    node: str | None = None
+    t: int | None = None
     status: NodeStatus
 
 

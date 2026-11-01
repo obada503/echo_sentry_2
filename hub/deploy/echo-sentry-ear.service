@@ -1,0 +1,18 @@
+# Simulated ears (tools/audio_ear.py) as a service, for testing without ESP32s. Each node
+# hands over to its real ESP32 automatically when one reports under the same id. Install
+# with the commands in PI-README.md; EAR_ARGS comes from /etc/echo-sentry/ear.env.
+# Disable it before production: no test audio on the Pi.
+[Unit]
+Description=Echo Sentry simulated ears (testing only)
+After=network-online.target mosquitto.service echo-sentry-hub.service
+Wants=mosquitto.service
+
+[Service]
+User=__USER__
+EnvironmentFile=/etc/echo-sentry/ear.env
+ExecStart=__REPO__/hub/.venv/bin/python -u __REPO__/tools/audio_ear.py --host 127.0.0.1 $EAR_ARGS
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

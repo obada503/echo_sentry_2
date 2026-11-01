@@ -1,0 +1,16 @@
+# Echo Sentry hub as a service. Install with the commands in PI-README.md, which fill in
+# __USER__ and __REPO__. Settings come from /etc/echo-sentry/hub.env (ECHO_SENTRY_*).
+[Unit]
+Description=Echo Sentry hub (scores -> SQLite -> alerts)
+After=network-online.target mosquitto.service
+Wants=network-online.target mosquitto.service
+
+[Service]
+User=__USER__
+EnvironmentFile=/etc/echo-sentry/hub.env
+ExecStart=__REPO__/hub/.venv/bin/python -m echo_sentry_hub
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
