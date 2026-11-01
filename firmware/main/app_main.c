@@ -84,7 +84,7 @@ static void score_loop_task(void *arg) {
         inference_clip_result_t result =
             inference_score_clip(frames, ECHO_SENTRY_CLIP_FRAMES);
 
-        // Score-only: audio never leaves RAM (LOCAL-TESTING-AND-ROLLOUT-PLAN.md).
+        // Score-only: audio never leaves RAM (START-HERE.md, data rule).
         telemetry_publish_score(result, rms_dbfs, audio_capture_drop_count());
 
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(SCORE_INTERVAL_MS));
