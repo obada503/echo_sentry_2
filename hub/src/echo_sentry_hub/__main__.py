@@ -3,7 +3,7 @@ per comprehensive-plan.md §2.4.
 
 Score-only: the hub receives scores and metadata over MQTT and never starts the
 evidence HTTP intake (evidence.py), so no audio can reach or be stored on the Pi —
-see LOCAL-TESTING-AND-ROLLOUT-PLAN.md.
+see START-HERE.md (data rule).
 """
 
 from __future__ import annotations
