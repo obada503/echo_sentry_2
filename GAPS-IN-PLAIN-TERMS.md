@@ -74,6 +74,21 @@ Legend: ✅ fixed · 🟡 fixed in code, needs hardware to confirm · ⬜ setup 
 | F9 | The `bands` field (coarse spectrum) is always zeros | Diagnostic only; nothing uses it |
 | F10 | The weekly digest for slow-degradation alerts isn't scheduled | Those alerts are only logged to the console |
 | F11 | The broker accepts any device on the node Wi-Fi (no password) | Acceptable only while the node network is isolated (the Pi hotspot) |
+| F12 | **What do we train the model on, now that audio isn't stored?** Needs a team decision | See below |
+
+### F12: training data without stored audio
+
+**What the plan and code assume.** The model learns only what *normal* sounds like (no fault examples are needed to train). The plan trains one model per machine on its own 14-day recording (§3.2, §4.3). The code follows the plan. `training/.../train.py` reads only a manifest (a CSV list of WAV files) built by `clean.py`, and `clean.py` only accepts site recordings from `tools/capture_server.py` (WAV plus a sidecar file per minute). Public datasets (MIMII/DCASE) appear only in `evaluate.py`, to check that the software reproduces published accuracy (plan §4.5, Tier A), not as training data. With no stored audio, that path is closed: **training needs recorded sound, so "train on live sounds" isn't possible as built.**
+
+**Options for the team:**
+
+| Option | Rule change? | Learns our machines? | Code needed |
+|---|---|---|---|
+| 1. Train on public recordings (MIMII/DCASE: real lab machines, not synthetic) | No | No. The Pi's per-machine baseline still adapts to each machine's scores | Small: a script that writes a manifest for a downloaded dataset (the manifest is just a CSV) |
+| 2. One-time recording for training only, kept off the Pi on an encrypted drive, deleted after training | Yes, a written exception | Yes | None: the capture tools exist |
+| 3. Store the ESP32's sound features (64-band log-mel), never audio; train on those | Team must agree features aren't "audio" (they can't be played back, but aren't zero-information) | Yes | Moderate: firmware sends features, a hub or PC tool saves them, `dataset.py` reads features instead of WAVs |
+
+Suggested: start with option 1 now (no hardware, no rule change), and decide on option 3 before the pilot. Until then the placeholder model stays (F4).
 
 ## Not changing
 
