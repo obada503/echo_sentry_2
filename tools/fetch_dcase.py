@@ -8,7 +8,7 @@ Each machine is one ~300 MB zip. WAVs are sorted by their file name into
 
 These are public recordings of lab machines, not of your site. They still are audio
 files: keep them outside the repo (the default location is), and delete the folder
-before the Pi goes into production (LOCAL-TESTING-AND-ROLLOUT-PLAN.md, data rule).
+before the Pi goes into production (START-HERE.md, data rule).
 
 Usage: python tools/fetch_dcase.py [--machine fan] [--out ~/echo-sentry-testdata/dcase2024]
 """
