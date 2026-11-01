@@ -6,7 +6,6 @@ idf_component_register(
          "capture_stream.c"
          "debug_led.c"
          "detector.c"
-         "evidence.c"
          "frontend_core.cc"
          "inference.cc"
          "net.c"

@@ -9,6 +9,7 @@
 // tools/capture_serial.py for the host side (comprehensive-plan.md §3.1).
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -18,8 +19,6 @@
 #include "audio_capture.h"
 #include "capture_stream.h"
 #include "debug_led.h"
-#include "detector.h"
-#include "evidence.h"
 #include "frontend_core.h"
 #include "gen/frontend_config.h"
 #include "inference.h"
@@ -85,11 +84,8 @@ static void score_loop_task(void *arg) {
         inference_clip_result_t result =
             inference_score_clip(frames, ECHO_SENTRY_CLIP_FRAMES);
 
+        // Score-only: audio never leaves RAM (LOCAL-TESTING-AND-ROLLOUT-PLAN.md).
         telemetry_publish_score(result, rms_dbfs, audio_capture_drop_count());
-
-        if (detector_should_capture_evidence(result.err_mean)) {
-            evidence_capture_and_upload("fast_path_threshold");
-        }
 
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(SCORE_INTERVAL_MS));
     }

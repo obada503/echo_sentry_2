@@ -1,11 +1,13 @@
 #include "telemetry.h"
 
+#include <inttypes.h>
 #include <string.h>
 #include <time.h>
 
 #include "cJSON.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "nvs.h"
 
 #include "gen/frontend_config.h"
 #include "net.h"
@@ -20,10 +22,37 @@ static const char *TAG = "telemetry";
 static const char *FIRMWARE_VERSION = "0.1.0";
 static const char *MODEL_ID_PLACEHOLDER = "unassigned";
 
+// The hub dedups on (node, seq), so seq must never repeat across reboots. A boot
+// counter persisted in NVS forms the high part: seq = boot_count * SEQ_PER_BOOT + n.
+// Sent as a JSON number (double), which is exact up to 2^53.
+#define SEQ_PER_BOOT 1000000000ULL
+static const char *NVS_NAMESPACE = "echo_sentry";
+
+static uint64_t s_seq_base;
 static uint32_t s_seq;
 
 esp_err_t telemetry_init(void) {
     s_seq = 0;
+
+    // nvs_flash_init() has already run in provisioning_init(). A failure here is logged
+    // but not fatal: scores still flow, the hub just may drop some as duplicates.
+    uint32_t boot_count = 0;
+    nvs_handle_t h;
+    esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h);
+    if (err == ESP_OK) {
+        nvs_get_u32(h, "boot_cnt", &boot_count);  // absent on first boot -> stays 0
+        boot_count++;
+        err = nvs_set_u32(h, "boot_cnt", boot_count);
+        if (err == ESP_OK) err = nvs_commit(h);
+        nvs_close(h);
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "boot count not persisted (%s) — seq may repeat after reboot",
+                 esp_err_to_name(err));
+    }
+
+    s_seq_base = (uint64_t)boot_count * SEQ_PER_BOOT;
+    ESP_LOGI(TAG, "boot_count=%" PRIu32, boot_count);
     return ESP_OK;
 }
 
@@ -35,7 +64,7 @@ void telemetry_publish_score(inference_clip_result_t result, float rms_dbfs,
     cJSON_AddNumberToObject(root, "v", 1);
     cJSON_AddStringToObject(root, "node", cfg->node_id);
     cJSON_AddNumberToObject(root, "t", (double)time(NULL));
-    cJSON_AddNumberToObject(root, "seq", s_seq++);
+    cJSON_AddNumberToObject(root, "seq", (double)(s_seq_base + s_seq++));
     cJSON_AddNumberToObject(root, "err_mean", result.err_mean);
     cJSON_AddNumberToObject(root, "err_p95", result.err_p95);
     cJSON_AddNumberToObject(root, "err_max", result.err_max);
