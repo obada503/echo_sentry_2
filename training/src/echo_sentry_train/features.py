@@ -16,13 +16,16 @@ librosa, which is exploration-only (see training/pyproject.toml).
 from __future__ import annotations
 
 import ctypes
+import sys
 from pathlib import Path
 
 import numpy as np
 
 from echo_sentry_train import frontend_config as fc
 
-_LIB_PATH = Path(__file__).parent / "libechosentry_frontend.dylib"
+_LIB_PATH = Path(__file__).parent / {
+    "darwin": "libechosentry_frontend.dylib", "win32": "libechosentry_frontend.dll",
+}.get(sys.platform, "libechosentry_frontend.so")  # see tools/build_native_frontend.sh
 
 
 def _load_library() -> ctypes.CDLL:
