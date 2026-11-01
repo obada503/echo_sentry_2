@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -40,7 +41,7 @@ HASH_LEN = 6  # hex chars — matches the "cfg" field width used in MQTT payload
 
 
 def load_config() -> dict[str, Any]:
-    with CONFIG_PATH.open() as f:
+    with CONFIG_PATH.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -214,7 +215,8 @@ ANOMALY_THRESHOLD_DEFAULT = {node["anomaly_threshold_default"]}
 def build_table_gen_binary() -> Path:
     TABLE_GEN_BIN.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
-        ["clang++", "-std=c++17", "-O2", "-o", str(TABLE_GEN_BIN), str(TABLE_GEN_SRC)],
+        [os.environ.get("CXX", "clang++"), "-std=c++17", "-O2", "-o", str(TABLE_GEN_BIN),
+         str(TABLE_GEN_SRC)],
         check=True,
     )
     return TABLE_GEN_BIN
@@ -253,9 +255,9 @@ def main() -> int:
     C_HEADER_PATH.parent.mkdir(parents=True, exist_ok=True)
     PY_MODULE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    C_HEADER_PATH.write_text(render_c_header(cfg, derived, cfg_hash))
-    PY_MODULE_PATH.write_text(render_py_module(cfg, derived, cfg_hash))
-    C_TABLES_PATH.write_text(generate_tables_header(cfg, derived))
+    C_HEADER_PATH.write_text(render_c_header(cfg, derived, cfg_hash), encoding="utf-8")
+    PY_MODULE_PATH.write_text(render_py_module(cfg, derived, cfg_hash), encoding="utf-8")
+    C_TABLES_PATH.write_text(generate_tables_header(cfg, derived), encoding="utf-8")
 
     print(f"config hash: {cfg_hash}")
     print(f"wrote {C_HEADER_PATH.relative_to(REPO_ROOT)}")

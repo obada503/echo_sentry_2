@@ -3,25 +3,28 @@
 
 Lets the whole hub (ingest -> detector -> alerting -> forwarder -> sinks) be developed
 and tested end-to-end without any hardware. Publishes a stationary baseline with
-configurable per-node drift, spikes, and dropout.
+configurable per-node drift, spikes, and dropout. Scores are made-up numbers; for scores
+computed from real audio by the real model, use tools/audio_ear.py.
 
-Usage (run mosquitto locally first: `brew services start mosquitto`):
-    uv run --project hub python tools/fake_node.py
-    uv run --project hub python tools/fake_node.py --spike-node es-01 --spike-after-s 60
-    uv run --project hub python tools/fake_node.py --all-spike-after-s 60   # common-mode test
-    uv run --project hub python tools/fake_node.py --dropout-node es-03 --dropout-after-s 90
+A node whose real ESP32 starts reporting is handed over automatically: its simulated
+ear stops (see tools/sim_ear.py). --no-yield disables that.
+
+Usage (run mosquitto locally first):
+    python tools/fake_node.py
+    python tools/fake_node.py --spike-node es-01 --spike-after-s 60
+    python tools/fake_node.py --all-spike-after-s 60   # common-mode test
+    python tools/fake_node.py --dropout-node es-03 --dropout-after-s 90
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import random
 import time
 
-import paho.mqtt.client as mqtt
+import sim_ear
 
-TOPIC_PREFIX = "echo-sentry/v1"
+FIRMWARE_VERSION = "0.0.0" + sim_ear.SIMULATED_FW_SUFFIX
 
 
 def build_score(node: str, seq: int, err_mean: float) -> dict:
@@ -31,17 +34,14 @@ def build_score(node: str, seq: int, err_mean: float) -> dict:
         "err_mean": round(err_mean, 4), "err_p95": round(err_mean * 1.4, 4),
         "err_max": round(err_mean * 2.0, 4), "rms_dbfs": round(-40.0 + random.uniform(-2, 2), 2),
         "bands": [0] * 16, "drops": 0,
-        "model": "fake-node", "cfg": "fake", "fw": "0.0.0-sim",
+        "model": "fake-node", "cfg": "fake", "fw": FIRMWARE_VERSION,
     }
 
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--host", default="localhost")
-    p.add_argument("--port", type=int, default=1883)
-    p.add_argument("--nodes", type=int, default=5)
-    p.add_argument("--interval", type=float, default=10.0, help="seconds between scores")
+    sim_ear.add_common_args(p)
     p.add_argument("--baseline", type=float, default=1.0)
     p.add_argument("--noise", type=float, default=0.03)
     p.add_argument("--spike-node", action="append", default=[],
@@ -63,18 +63,19 @@ def main() -> None:
     args = parse_args()
     nodes = [f"es-0{i}" for i in range(1, args.nodes + 1)]
 
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.connect(args.host, args.port, keepalive=30)
-    client.loop_start()
+    client = sim_ear.connect(args.host, args.port)
+    watch = sim_ear.RealEarWatch(client, nodes, enabled=args.yield_to_real)
+    sim_ear.wait_for_real_ears(watch, args.detect_s)
+    sim_ear.publish_status(client, watch.simulated_nodes(), "online")
 
-    seq = dict.fromkeys(nodes, 0)
+    seq = dict.fromkeys(nodes, args.boot_count * sim_ear.SEQ_PER_BOOT)
     start = time.monotonic()
-    print(f"fake_node: publishing {len(nodes)} nodes to {args.host}:{args.port} "
+    print(f"fake_node: publishing {watch.simulated_nodes()} to {args.host}:{args.port} "
           f"every {args.interval}s (ctrl-C to stop)")
     try:
         while True:
             elapsed = time.monotonic() - start
-            for node in nodes:
+            for node in watch.simulated_nodes():
                 if node in args.dropout_node and elapsed >= args.dropout_after_s:
                     continue
 
@@ -87,12 +88,14 @@ def main() -> None:
                 err_mean = args.baseline + (args.spike_magnitude if spiking else 0.0)
                 err_mean += random.uniform(-args.noise, args.noise)
 
-                payload = build_score(node, seq[node], max(err_mean, 0.0))
-                client.publish(f"{TOPIC_PREFIX}/{node}/score", json.dumps(payload), qos=1)
+                sim_ear.publish_score(client, node, build_score(node, seq[node],
+                                                                max(err_mean, 0.0)))
                 seq[node] += 1
             time.sleep(args.interval)
     except KeyboardInterrupt:
         print("\nfake_node: stopping")
+        # Only nodes still simulated — never overwrite a real ear's retained status.
+        sim_ear.publish_status(client, watch.simulated_nodes(), "offline")
     finally:
         client.loop_stop()
         client.disconnect()

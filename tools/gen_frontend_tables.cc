@@ -27,6 +27,7 @@
 //   --pcan_gain_bits=21 --pcan_smoothing_bits=10 --correction_bits=4 \
 //   > firmware/main/gen/frontend_tables.h
 
+#define _USE_MATH_DEFINES  // M_PI on Windows toolchains (MSVC headers, MinGW)
 #include <cmath>
 #include <cstdint>
 #include <cstdio>

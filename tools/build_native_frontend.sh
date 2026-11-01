@@ -5,23 +5,29 @@
 # a from-scratch Python reimplementation. Output is loaded via ctypes by
 # training/src/echo_sentry_train/features.py.
 #
-# Requires firmware/managed_components/espressif__esp-tflite-micro to already be
-# fetched (run `idf.py build` once in firmware/, or `idf.py reconfigure`, to pull it
-# via the ESP-IDF component manager) and firmware/main/gen/frontend_{config,tables}.h
-# to already be generated (tools/gen_config.py).
+# Requires the esp-tflite-micro sources — firmware/managed_components/
+# espressif__esp-tflite-micro (fetched by `idf.py reconfigure` in firmware/), or any
+# checkout of github.com/espressif/esp-tflite-micro passed as $TFLM, which is what
+# tools/setup_audio_ear.sh does on a machine without ESP-IDF (e.g. the Pi) — and
+# firmware/main/gen/frontend_{config,tables}.h already generated (tools/gen_config.py).
 #
-# Usage: tools/build_native_frontend.sh
+# Usage: [TFLM=/path/to/esp-tflite-micro] [CXX=g++] tools/build_native_frontend.sh
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIRMWARE_MAIN="$REPO_ROOT/firmware/main"
-TFLM="$REPO_ROOT/firmware/managed_components/espressif__esp-tflite-micro"
+TFLM="${TFLM:-$REPO_ROOT/firmware/managed_components/espressif__esp-tflite-micro}"
 SIGNAL_SRC="$TFLM/signal/src"
-OUT="$REPO_ROOT/training/src/echo_sentry_train/libechosentry_frontend.dylib"
+case "$(uname -s)" in
+  Darwin) LIB_NAME=libechosentry_frontend.dylib ;;
+  MINGW*|MSYS*|CYGWIN*) LIB_NAME=libechosentry_frontend.dll ;;
+  *) LIB_NAME=libechosentry_frontend.so ;;
+esac
+OUT="$REPO_ROOT/training/src/echo_sentry_train/$LIB_NAME"
 
 if [[ ! -d "$TFLM" ]]; then
-  echo "error: $TFLM not found — run 'idf.py reconfigure' in firmware/ first" >&2
+  echo "error: $TFLM not found — run 'idf.py reconfigure' in firmware/ first, or set TFLM" >&2
   exit 1
 fi
 if [[ ! -f "$FIRMWARE_MAIN/gen/frontend_config.h" ]]; then
@@ -35,7 +41,7 @@ SRCS=(
   "$SIGNAL_SRC"/kiss_fft_wrappers/*.cc
 )
 
-clang++ -std=c++17 -O2 -shared -fPIC \
+"${CXX:-clang++}" -std=c++17 -O2 -shared -fPIC \
   -I "$FIRMWARE_MAIN" \
   -I "$TFLM" \
   -I "$TFLM/third_party/kissfft" \
